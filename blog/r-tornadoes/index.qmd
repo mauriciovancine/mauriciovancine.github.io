@@ -1,0 +1,360 @@
+---
+title: "Dez principais tópicos em R"
+subtitle: "Apresento o que acredito serem os dez principais tópicos introdutórios da linguagem R."
+author: Maurício Vancine
+date: 2025-01-02
+categories: ["R"]
+image: featured.jpg
+toc: true
+draft: true
+code-link: true
+editor: source
+---
+
+## Contextualização
+
+```{r}
+#| eval: false
+#| include: false
+#' ----
+#' title: 
+#' author: mauricio vancine
+#' date: 2026-05-25
+#' ----
+
+# prepare r ---------------------------------------------------------------
+
+# packages
+library(tidyverse)
+library(geobr)
+library(tmap)
+
+# options
+options(timeout = 1e5)
+
+# data --------------------------------------------------------------------
+
+# download desastres
+if(!file.exists("BD_Atlas_1991_2025_v1.0_2026.04.23_Consolidado.csv")){
+  
+  download.file("https://atlasdigital.mdr.gov.br/arquivos/BD_Atlas_1991_2025_v1.0_2026.04.23_Consolidado.csv",
+                "BD_Atlas_1991_2025_v1.0_2026.04.23_Consolidado.csv", mode = "wb")
+  
+}
+
+# importar desastres
+da <- data.table::fread("BD_Atlas_1991_2025_v1.0_2026.04.23_Consolidado.csv", encoding = "Latin-1") %>% 
+  janitor::clean_names() %>% 
+  tibble::as_tibble()
+da
+
+# municipios
+sta <- geobr::read_state(year = 2022, output = "sf")
+sta
+
+mun <- geobr::read_municipality(year = 2022, output = "sf")
+mun
+
+# centroides
+mun_cen <- sf::st_centroid(mun)
+mun_cen
+
+# map
+tm_shape(sta) +
+  tm_polygons() +
+  tm_shape(mun_cen) +
+  tm_dots(fill_alpha = .1)
+
+# filter ------------------------------------------------------------------
+
+# tornados
+da_tornados <- da %>% 
+  filter(descricao_tipologia == "Tornado")
+da_tornados
+
+# ciclones
+da_ciclones <- da %>% 
+  filter(descricao_tipologia == "Vendavais e Ciclones")
+da_ciclones
+
+# analises ----------------------------------------------------------------
+
+# temporal
+da_tornados_group <- da_tornados %>% 
+  dplyr::mutate(ano = lubridate::year(lubridate::dmy(data_evento))) %>% 
+  dplyr::group_by(ano) %>% 
+  dplyr::summarise(tornados = n())
+da_tornados_group
+
+da_ciclones_group <- da_ciclones %>% 
+  dplyr::mutate(ano = lubridate::year(lubridate::dmy(data_evento))) %>% 
+  dplyr::group_by(ano) %>% 
+  dplyr::summarise(ciclones = n())
+da_ciclones_group
+
+mod_tornados <- glm(formula = tornados ~ ano, data = da_tornados_group, family = "poisson")
+DHARMa::testResiduals(mod_tornados)
+DHARMa::testOverdispersion(mod_tornados)
+DHARMa::testTemporalAutocorrelation(mod_tornados, time = mod_tornados$model$ano)
+
+mod_tornados_2050 <- data.frame(ano = seq(min(da_tornados_group$ano), 2050, by = 1))
+mod_tornados_2050_pred <- predict(mod_tornados, newdata = mod_tornados_2050, type = "response", se.fit = TRUE)
+mod_tornados_2050$fit <- mod_tornados_2050_pred$fit
+mod_tornados_2050$se  <- mod_tornados_2050_pred$se.fit
+mod_tornados_2050$lwr <- exp(log(mod_tornados_2050$fit) - 1.96 * mod_tornados_2050$se / mod_tornados_2050$fit)
+mod_tornados_2050$upr <- exp(log(mod_tornados_2050$fit) + 1.96 * mod_tornados_2050$se / mod_tornados_2050$fit)
+mod_tornados_2050
+
+mod_tornados_2050 %>% 
+  filter(ano %in% c(1991, 2000, 2010, 2020, 2030, 2040, 2050)) %>% 
+  mutate(across(everything(), round, 2))
+
+mod_ciclones <- glm(formula = ciclones ~ ano, data = da_ciclones_group, family = "poisson")
+DHARMa::testResiduals(mod_ciclones)
+DHARMa::testOverdispersion(mod_ciclones)
+DHARMa::testTemporalAutocorrelation(mod_ciclones, time = mod_ciclones$model$ano)
+
+ggplot(data = da_tornados_group, aes(x = ano, y = tornados)) +
+  geom_point() +
+  stat_smooth(method = "glm", method.args = list(family = "poisson")) +
+  labs(x = "Ano", y = "Tornados") +
+  theme_bw(base_size = 20)
+
+ggplot() +
+  geom_point(data = da_tornados_group,
+             aes(x = ano, y = tornados)) +
+  
+  geom_line(data = mod_tornados_2050,
+            aes(x = ano, y = fit),
+            color = "blue") +
+  
+  geom_ribbon(data = mod_tornados_2050,
+              aes(x = ano, ymin = lwr, ymax = upr),
+              alpha = 0.2) +
+  
+  labs(x = "Ano", y = "Tornados") +
+  theme_bw(base_size = 20)
+
+ggplot(data = da_ciclones_group, aes(x = ano, y = ciclones)) +
+  geom_point() +
+  stat_smooth(method = "glm", method.args = list(family = "poisson")) +
+  labs(x = "Ano", y = "Ciclones") +
+  theme_bw(base_size = 20)
+
+# espacial
+da_tornados_esp <- da_tornados %>% 
+  dplyr::rename(name_muni = nome_municipio,
+                abbrev_state = sigla_uf) %>% 
+  dplyr::mutate(ano = lubridate::year(lubridate::dmy(data_evento))) %>% 
+  dplyr::select(name_muni, abbrev_state, ano)
+da_tornados_esp
+
+mun_cen_tornados <- mun_cen %>% 
+  dplyr::inner_join(da_tornados_esp)
+mun_cen_tornados
+
+da_ciclones_esp <- da_ciclones %>% 
+  dplyr::rename(name_muni = nome_municipio,
+                abbrev_state = sigla_uf) %>% 
+  dplyr::select(name_muni, abbrev_state)
+da_ciclones_esp
+
+mun_cen_ciclones <- mun_cen %>% 
+  dplyr::inner_join(da_ciclones_esp)
+mun_cen_ciclones
+
+tm_shape(sta) +
+  tm_polygons() +
+  tm_shape(mun_cen_tornados) +
+  tm_dots() +
+  tm_title("Tornados (1991-2026)")
+
+tm_shape(sta) +
+  tm_polygons() +
+  tm_shape(mun_cen_ciclones) +
+  tm_dots() +
+  tm_title("Ciclones (1991-2026)")
+
+# end ---------------------------------------------------------------------
+
+
+```
+
+```{r}
+#| eval: false
+#| include: false
+#' ----
+#' title: 
+#' author: mauricio vancine
+#' date: 2026-05-25
+#' ----
+
+# prepare r ---------------------------------------------------------------
+
+# packages
+library(tidyverse)
+library(geobr)
+library(tmap)
+
+# options
+options(timeout = 1e5)
+
+# data --------------------------------------------------------------------
+
+# download desastres
+download.file("https://atlasdigital.mdr.gov.br/arquivos/BD_Atlas_1991_2025_v1.0_2026.04.23_Consolidado.csv",
+              "BD_Atlas_1991_2025_v1.0_2026.04.23_Consolidado.csv", mode = "wb")
+
+# importar desastres
+da <- data.table::fread("BD_Atlas_1991_2025_v1.0_2026.04.23_Consolidado.csv", encoding = "Latin-1") %>% 
+  janitor::clean_names() %>% 
+  tibble::as_tibble()
+da
+
+# municipios
+sta <- geobr::read_state(year = 2022, output = "sf")
+sta
+
+mun <- geobr::read_municipality(year = 2022, output = "sf")
+mun
+
+# centroides
+mun_cen <- sf::st_centroid(mun)
+mun_cen
+
+# map
+tm_shape(mun) +
+  tm_polygons()
+
+tm_shape(mun_cen) +
+  tm_dots()
+
+# filter ------------------------------------------------------------------
+
+# tornados
+da_tornados <- da %>% 
+  filter(descricao_tipologia == "Tornado")
+da_tornados
+
+# ciclones
+da_ciclones <- da %>% 
+  filter(descricao_tipologia == "Vendavais e Ciclones")
+da_ciclones
+
+# analises ----------------------------------------------------------------
+
+# temporal
+da_tornados_group <- da_tornados %>% 
+  dplyr::mutate(ano = lubridate::year(lubridate::dmy(data_evento))) %>% 
+  dplyr::group_by(ano) %>% 
+  dplyr::summarise(tornados = n())
+da_tornados_group
+
+da_ciclones_group <- da_ciclones %>% 
+  dplyr::mutate(ano = lubridate::year(lubridate::dmy(data_evento))) %>% 
+  dplyr::group_by(ano) %>% 
+  dplyr::summarise(ciclones = n())
+da_ciclones_group
+
+mod_tornados <- MASS::glm.nb(formula = tornados ~ ano, data = da_tornados_group)
+DHARMa::testResiduals(mod_tornados)
+DHARMa::testOverdispersion(mod_tornados)
+DHARMa::testTemporalAutocorrelation(mod_tornados, time = mod_tornados$model$ano)
+
+mod_ciclones <- MASS::glm.nb(formula = ciclones ~ ano, data = da_ciclones_group)
+DHARMa::testResiduals(mod_ciclones)
+DHARMa::testOverdispersion(mod_ciclones)
+DHARMa::testTemporalAutocorrelation(mod_ciclones, time = mod_ciclones$model$ano)
+
+ggplot(data = da_tornado_group, aes(x = ano, y = tornados)) +
+  geom_point() +
+  stat_smooth(method = "glm", method.args = list(family = "poisson")) +
+  labs(x = "Ano", y = "Tornados") +
+  theme_bw(base_size = 20)
+
+ggplot(data = da_ciclones_group, aes(x = ano, y = ciclones)) +
+  geom_point() +
+  stat_smooth(method = "glm", method.args = list(family = "poisson")) +
+  labs(x = "Ano", y = "Ciclones") +
+  theme_bw(base_size = 20)
+
+# espacial
+da_tornado_esp <- da_tornado %>% 
+  dplyr::rename(name_muni = nome_municipio,
+                abbrev_state = sigla_uf) %>% 
+  dplyr::mutate(ano = lubridate::year(lubridate::dmy(data_evento))) %>% 
+  dplyr::select(name_muni, abbrev_state, ano)
+da_tornado_esp
+
+mun_cen_tornados <- mun_cen %>% 
+  dplyr::inner_join(da_tornado_esp)
+mun_cen_tornados
+
+da_ciclones_esp <- da_ciclones %>% 
+  dplyr::rename(name_muni = nome_municipio,
+                abbrev_state = sigla_uf) %>% 
+  dplyr::select(name_muni, abbrev_state)
+da_ciclones_esp
+
+mun_cen_ciclones <- mun_cen %>% 
+  dplyr::inner_join(da_ciclones_esp)
+mun_cen_ciclones
+
+tm_shape(sta) +
+  tm_polygons() +
+  tm_shape(mun_cen_tornados) +
+  tm_dots() +
+  tm_title("Tornados (1991-2026)")
+
+tm_shape(sta) +
+  tm_polygons() +
+  tm_shape(mun_cen_ciclones) +
+  tm_dots() +
+  tm_title("Ciclones (1991-2026)")
+
+
+
+
+```
+
+
+Fonte da imagem: [FreePick](https://www.freepik.com/free-photo/close-up-keyboard-used-by-software-engineer-programming-home_214462681.htm#fromView=search&page=1&position=33&uuid=242ebb11-936e-4de3-a176-e57aa38b0ea4&query=code).
+
+<style>
+#topBtn {
+  display: none;
+  position: fixed;
+  bottom: 105px; /* um pouco acima do fundo */
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 10px 14px;
+  font-size: 20px;
+  border: none;
+  border-radius: 6px;
+  background-color: rgba(28, 108, 190, 0.7); /* azul com transparência */
+  color: white;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+  transition: background-color 0.3s;
+}
+#topBtn:hover {
+  background-color: rgba(0, 86, 179, 0.9);
+}
+</style>
+
+<button id="topBtn" onclick="window.scrollTo({top: 0, behavior: 'smooth'});">↑ Topo</button>
+
+<script>
+const btn = document.getElementById("topBtn");
+
+window.addEventListener("scroll", () => {
+  const scrollBottom = window.innerHeight + window.scrollY;
+  const docHeight = document.documentElement.scrollHeight;
+
+  if (scrollBottom >= docHeight - 200) { // aparece um pouco antes do final
+    btn.style.display = "block";
+  } else {
+    btn.style.display = "none";
+  }
+});
+</script>

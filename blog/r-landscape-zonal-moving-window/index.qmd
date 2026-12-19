@@ -1,0 +1,177 @@
+---
+title: "ggplot2"
+subtitle: "Pacote para corrigir coordenadas geográficas usando o R de forma automática."
+author: Maurício Vancine
+date: 2025-06-16
+categories: ["R", "Geoprocessamento", "Coordenadas"]
+image: featured.jpg
+toc: true
+draft: true
+code-link: true
+editor: source
+---
+
+## Contextualização
+
+
+```{r}
+#| eval: false
+#| include: false
+# diferenca entrer zonal statistics e moving window
+
+
+# install packages
+# install.packages(c("landscapemetrics", "landscapetools", "raster", "sf", "tidyverse", "tmap")) # rode apenas uma vez
+
+# load packages
+library(landscapemetrics)
+library(landscapetools)
+library(terra)
+library(raster)
+library(sf)
+library(tidyverse)
+library(tmap)
+
+# landscape data from package
+landscape <- landscape %>% 
+  terra::unwrap() %>% 
+  raster::raster()
+landscape
+
+landscapetools::show_landscape(landscape) +
+  theme_bw()
+
+# select forest
+la <- landscape
+la[la == 2] <- NA
+la[la == 3] <- NA
+
+landscapetools::show_landscape(la) +
+  theme_bw()
+
+# area
+area <- landscapemetrics::spatialize_lsm(la,
+                                         what = "lsm_p_area", 
+                                         progress = TRUE)
+area
+
+area_p <- area[[1]]$lsm_p_area
+area_p
+
+area_p %>% 
+  raster::raster() %>% 
+  landscapetools::show_landscape() +
+  labs(title = "Área") +
+  theme_bw()
+
+# hexagons ----------------------------------------------------------------
+# create
+raster::rasterToPolygons(la)
+hex <- sf::st_make_grid(x = sf::st_as_sf(raster::rasterToPolygons(landscape)),
+                        offset = sf::st_bbox(la)[c(1, 1)],
+                        n = c(5, 5),
+                          crs = crs(la),
+                          what = "polygons",
+                          square = FALSE,
+                        flat_topped = FALSE)
+hex <- dplyr::mutate(sf::st_as_sf(hex), id = 1:length(hex))
+hex
+
+# map
+tm_shape(hex) +
+  tm_borders() +
+  tm_shape(area_p) +
+  tm_raster(col.legend = tm_legend_hide())
+
+# hex raster
+hex_raster <- raster::rasterize(x = sf::as_Spatial(hex), y = la)
+hex_raster
+
+# map
+tm_shape(hex) +
+  tm_borders() +
+  tm_shape(hex_raster) +
+  tm_raster(n = 137, style = "pretty", palette = "Blues", legend.show = FALSE) +
+  tm_shape(hex) +
+  tm_borders()
+
+# resume data
+zonal <- raster::zonal(x = raster::raster(area_p), z = hex_raster, fun = "mean", na.rm = TRUE) %>% 
+  tibble::as_tibble() %>% 
+  dplyr::rename(id = zone)
+zonal
+
+# join
+hex_join <- dplyr::left_join(hex, zonal, by = "id")
+hex_join
+
+# map
+tm_shape(hex_join) +
+ tm_polygons(col = "mean", palette = "-RdBu") +
+  tm_shape(area_p) +
+  tm_raster(palette = "Greens")
+
+# moving window -----------------------------------------------------------
+# 3x3
+moving_window <- matrix(1, nrow = 3, ncol = 3)
+moving_window
+
+result <- landscapemetrics::window_lsm(la, window = moving_window, what = c("lsm_l_area_mn"))
+result
+
+landscapetools::show_landscape(la)
+landscapetools::show_landscape(raster::raster(result[[1]]$lsm_l_area_mn))
+
+# 9x9
+moving_window <- matrix(1, nrow = 9, ncol = 9)
+moving_window
+
+result <- landscapemetrics::window_lsm(la, window = moving_window, what = c("lsm_l_area_mn"))
+result
+
+landscapetools::show_landscape(la)
+landscapetools::show_landscape(raster::raster(result[[1]]$lsm_l_area_mn))
+
+# end ---------------------------------------------------------------------
+```
+
+Fonte da imagem: [Nancy Zjaba/Pexels](https://www.pexels.com/pt-br/foto/close-up-de-bussola-em-fundo-de-madeira-32563237/).
+
+<style>
+#topBtn {
+  display: none;
+  position: fixed;
+  bottom: 105px; /* um pouco acima do fundo */
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 10px 14px;
+  font-size: 20px;
+  border: none;
+  border-radius: 6px;
+  background-color: rgba(28, 108, 190, 0.7); /* azul com transparência */
+  color: white;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+  transition: background-color 0.3s;
+}
+#topBtn:hover {
+  background-color: rgba(0, 86, 179, 0.9);
+}
+</style>
+
+<button id="topBtn" onclick="window.scrollTo({top: 0, behavior: 'smooth'});">↑ Topo</button>
+
+<script>
+const btn = document.getElementById("topBtn");
+
+window.addEventListener("scroll", () => {
+  const scrollBottom = window.innerHeight + window.scrollY;
+  const docHeight = document.documentElement.scrollHeight;
+
+  if (scrollBottom >= docHeight - 200) { // aparece um pouco antes do final
+    btn.style.display = "block";
+  } else {
+    btn.style.display = "none";
+  }
+});
+</script>

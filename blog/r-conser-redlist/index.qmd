@@ -1,0 +1,73 @@
+---
+title: "Paletas de cores no R"
+subtitle: Importar e manejar grandes volumes de dados no R
+author: Maurício Vancine
+date: 2024-08-24
+categories: ["R", "Visualização", "Paleta", "Cor"]
+image: featured.jpg
+toc: true
+draft: false
+code-link: true
+editor: source
+---
+
+## Contextualização
+
+```{r}
+#| eval: false
+#| include: false
+
+# packages
+library(pak)
+library(redlist) # pak::pkg_install("redlist")
+library(tidyverse)
+
+# options
+options(timeout = 3000)
+
+# Set up an API key -----------------------------------------------------
+
+# check
+redlist::rl_check_api()
+
+# set
+# https://api.iucnredlist.org/users/edit
+redlist::rl_set_api("your_api_key")
+redlist::rl_open_file()
+
+# information
+redlist::rl_version()
+
+# country ----------------------------------------------------------------
+
+# country - information
+redlist::rl_countries()
+
+# get data 
+redlist_br <- redlist::rl_countries(code = "BR") # 100
+redlist_br
+
+tibble::glimpse(redlist_br)
+
+# get all data
+redlist_br <- NULL
+for(i in 1:1000){
+    
+    print(i)
+    redlist_br_i <- redlist::rl_countries(code = "BR", page = i) 
+    redlist_br <- dplyr::bind_rows(redlist_br, redlist_br_i)
+}
+
+tibble::glimpse(redlist_br)
+
+# export
+readr::write_csv(redlist_br, "redlist_br.csv")
+
+# import
+redlist_br <- readr::read_csv("redlist_br.csv")
+redlist_br
+
+# -------------------------------------------------------------------------
+```
+
+Fonte da imagem: [Alexander Grey/Pexels](https://www.pexels.com/pt-br/foto/lantejoulas-de-cores-sortidas-1191710/).

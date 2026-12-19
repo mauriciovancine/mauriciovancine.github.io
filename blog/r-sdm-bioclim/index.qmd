@@ -1,0 +1,233 @@
+---
+title: "Bioclimate"
+subtitle: "Depois de atualizar o R, vem a parte chata de reinstalar todos os pacotes, mas o R mesmo pode te ajudar."
+author: Maurício Vancine
+date: 2024-06-04
+categories: ["R", "Programação"]
+image: featured.jpg
+toc: true
+draft: false
+code-link: true
+editor: source
+---
+
+## Contextualização
+
+
+```{r}
+#| eval: false
+#| include: false
+# packages
+library(tidyverse)
+library(terra)
+library(geodata)
+library(climateR) # pak::pkg_install("mikejohnson51/climateR")
+library(bioclima) # pak::pkg_install("gepinillab/bioclima")
+
+# metadata
+# https://mikejohnson51.github.io/climateR/index.html
+# https://gepinillab.github.io/bioclima/index.html
+
+# explore data ------------------------------------------------------------
+
+# list
+catalog <- climateR::catalog
+catalog
+
+# download data -----------------------------------------------------------
+
+# brazil
+brazil <- geodata::gadm(country = "BRA", path = ".") %>% 
+  sf::st_as_sf()
+brazil
+
+# aoi
+aoi <- brazil %>% 
+  sf::st_bbox() %>% 
+  sf::st_as_sfc()
+aoi
+
+plot(brazil$geometry)
+plot(aoi, add = TRUE)
+
+# download
+climate_data <- climateR::getTerraClim(
+  AOI = aoi, 
+  varname = c("tmin", "tmax", "ppt"), 
+  startDate = "2010-01-01", 
+  endDate = "2020-12-01")
+climate_data
+
+plot(climate_data$ppt[[1]])
+plot(climate_data$tmin[[1]])
+plot(climate_data$tmax[[1]])
+
+# average
+tmin_avg <- terra::tapp(climate_data$tmin, index = rep(1:12, 10), 
+                        fun = mean, na.rm = TRUE)
+tmin_avg
+
+tmax_avg <- terra::tapp(climate_data$tmax, index = rep(1:12, 10), 
+                        fun = mean, na.rm = TRUE)
+tmax_avg
+
+ppt_avg <- terra::tapp(climate_data$ppt, index = rep(1:12, 10), 
+                       fun = mean, na.rm = TRUE)
+ppt_avg
+
+# aggregate
+tmin_avg_20km <- terra::aggregate(x = tmin_avg, fact = 4, fun = mean, cores = 4)
+tmin_avg_20km
+
+tmax_avg_20km <- terra::aggregate(x = tmax_avg, fact = 4, fun = mean, cores = 4)
+tmax_avg_20km
+
+ppt_avg_20km <- terra::aggregate(x = ppt_avg, fact = 4, fun = mean, cores = 4)
+ppt_avg_20km
+
+# plot
+plot(ppt_avg[[1]])
+plot(ppt_avg_20km[[1]])
+
+# bioclim -----------------------------------------------------------------
+
+# bioclima
+bios_20km <- bioclima::clima(
+  bios = 1:19, 
+  tmin = tmin_avg_20km, 
+  tmax = tmax_avg_20km, 
+  prcp = ppt_avg_20km,
+  period = 3, 
+  circular = TRUE)
+bios_20km
+
+# plot
+for(i in 1:19){
+  
+  plot(bios_20km[[i]], main = paste0("BIO", i))
+  
+}
+
+# export
+terra::writeRaster(bios_20km, "bios_20km.tif")
+
+# end ---------------------------------------------------------------------
+```
+
+
+```{r}
+#| eval: false
+#| include: false
+#' ----
+#' title: bioclimatic
+#' author: mauricio vancine
+#' date: 2026-02-18
+#' ----
+
+# prepare r ---------------------------------------------------------------
+
+# packages
+library(tidyverse)
+library(terra)
+library(geodata)
+library(climateR) # pak::pkg_install("mikejohnson51/climateR")
+library(bioclima) # pak::pkg_install("gepinillab/bioclima")
+
+# metadata
+# https://mikejohnson51.github.io/climateR/index.html
+# https://gepinillab.github.io/bioclima/index.html
+
+# explore data ------------------------------------------------------------
+
+# list
+catalog <- climateR::catalog
+catalog
+
+# download data -----------------------------------------------------------
+
+# countries
+cc <- geodata::country_codes()
+head(cc)
+
+p <- country_codes(query = "El Salvador")
+p
+
+# brazil
+el <- geodata::gadm(country = "El Salvador", path = ".") %>% 
+  sf::st_as_sf()
+el
+
+# aoi
+aoi <- el %>% 
+  sf::st_bbox() %>% 
+  sf::st_as_sfc()
+aoi
+
+plot(el$geometry)
+plot(aoi, add = TRUE)
+
+# download
+climate_data <- climateR::getTerraClim(
+  AOI = aoi, 
+  varname = c("tmin", "tmax", "ppt"), 
+  startDate = "2010-01-01", 
+  endDate = "2020-12-01")
+climate_data
+
+plot(climate_data$ppt[[1]])
+plot(climate_data$tmin[[1]])
+plot(climate_data$tmax[[1]])
+
+# average
+tmin_avg <- terra::tapp(climate_data$tmin, index = rep(1:12, 10), 
+                        fun = mean, na.rm = TRUE)
+tmin_avg
+
+tmax_avg <- terra::tapp(climate_data$tmax, index = rep(1:12, 10), 
+                        fun = mean, na.rm = TRUE)
+tmax_avg
+
+ppt_avg <- terra::tapp(climate_data$ppt, index = rep(1:12, 10), 
+                       fun = mean, na.rm = TRUE)
+ppt_avg
+
+# aggregate
+tmin_avg_20km <- terra::aggregate(x = tmin_avg, fact = 4, fun = mean, cores = 4)
+tmin_avg_20km
+
+tmax_avg_20km <- terra::aggregate(x = tmax_avg, fact = 4, fun = mean, cores = 4)
+tmax_avg_20km
+
+ppt_avg_20km <- terra::aggregate(x = ppt_avg, fact = 4, fun = mean, cores = 4)
+ppt_avg_20km
+
+# plot
+plot(ppt_avg[[1]])
+plot(ppt_avg_20km[[1]])
+
+# bioclim -----------------------------------------------------------------
+
+# bioclima
+bios_20km <- bioclima::clima(
+  bios = 1:19, 
+  tmin = tmin_avg_20km, 
+  tmax = tmax_avg_20km, 
+  prcp = ppt_avg_20km,
+  period = 3, 
+  circular = TRUE)
+bios_20km
+
+# plot
+for(i in 1:19){
+  
+  plot(bios_20km[[i]], main = paste0("BIO", i))
+  
+}
+
+# export
+terra::writeRaster(bios_20km, "bios_20km.tif")
+
+# end ---------------------------------------------------------------------
+```
+
+Fonte da imagem: [cottonbro studio/Pexels](https://www.pexels.com/pt-br/@cottonbro/).

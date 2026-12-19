@@ -2,7 +2,7 @@
 title: "The challenges and nuances of teaching the R programming language to ecologists"
 subtitle: "Apresenta desafios e discute diretrizes para o ensino de R em Ecologia, especialmente no contexto brasileiro."
 author: "Maurício Humberto Vancine, Pavel Dodonov, Bruno Vilela, Luisa Diele-Viegas, Victor Casagrande Souza, Felipe Alvarez Silva Nunes, Ana Julia Oliveira Silva, Beatriz Milz, Cristina A. Kita, Marco A. R. Mello, Renata L. Muylaert"
-date: 2026-01-26
+date: 2026-02-17
 format:
   html:
     include-in-header: 
@@ -12,7 +12,7 @@ editor: source
 ---
 
 <div class="mt-4 d-flex flex-row flex-wrap gap-1 justify-content-left justify-content-sm-start" role="group" aria-label="Links">
-  <a href="https://revistas.ufrj.br/index.php/oa/article/view/64848" class="btn btn-custom text-capitalize" target="_blank"><i class="ai ai-doi me-1"></i>DOI</a>
+  <a href="https://doi.org/10.4257/oeco.2026.3004.02" class="btn btn-custom text-capitalize" target="_blank"><i class="ai ai-doi me-1"></i>DOI</a>
   <a href="/publications/2026b-vancine-etal.pdf" class="btn btn-custom text-capitalize" target="_blank"><i class="bi bi-file-earmark-pdf me-1"></i>PDF</a>
   <a href="/publications/2026b-vancine-etal-sm.pdf" class="btn btn-custom text-capitalize" target="_blank"><i class="bi bi-file-earmark-pdf me-1"></i>Metadados</a>
   <a href="/publications/2026b-vancine-etal-pt.pdf" class="btn btn-custom text-capitalize" target="_blank"><i class="bi bi-file-earmark-pdf me-1"></i>PDF - Português</a>
@@ -44,15 +44,16 @@ A linguagem de programação R, valorizada por sua habilidade estatística, gere
 ## Citação
 
 ```
-@article{vancine_etal_2026b,
-    author = {Maurício Humberto Vancine, Pavel Dodonov, Bruno Vilela, Luisa Diele-Viegas, Victor Casagrande Souza, Felipe Alvarez Silva Nunes, Ana Julia Oliveira Silva, Beatriz Milz, Cristina A. Kita, Marco A. R. Mello, Renata L. Muylaert},
-    title = "{The challenges and nuances of teaching the R programming language to ecologists}",
-    journal = {Oecologia Australis},
-    year = {2026},
-    month = {01},
-    issn = {2177-6199},
-    doi = {},
-    url = {},
-    eprint = {},
+@article{vancine_challenges_2026,
+	title = {The challenges and nuances of teaching the {R} programming language to ecologists},
+	volume = {30},
+	issn = {21776199},
+	url = {https://revistas.ufrj.br/index.php/oa/article/view/64848},
+	doi = {10.4257/oeco.2026.3004.02},
+	number = {04},
+	journal = {Oecologia Australis},
+	author = {Vancine, Maurício and Dodonov, Pavel and Vilela, Bruno and Diele-Viegas, Luisa Maria and Souza, Victor Casagrande and Alvarez, Felipe and Silva, Ana Julia Oliveira and Milz, Beatriz and Kita, Cristina A. and Mello, Marco A. R. and Muylaert, Renata L.},
+	year = {2026},
+	pages = {318--332},
 }
 ```

@@ -1,0 +1,57 @@
+---
+title: "Forest structure types in the southern Amazon Basin are influenced by anthropogenic edges and physiography"
+subtitle: "O estudo identificou sete classes de arquitetura vertical florestal na Bacia do Rio Xingu, utilizando dados LiDAR do GEDI."
+author: "Matteo Redana, Mario R. Moura, Bela Starinchak, Maurício H. Vancine, Paulo Brando, Scott Goetz, Patrick Jantz"
+date: 2027-01-15
+format:
+  html:
+    include-in-header: 
+      text: |
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+editor: source
+---
+
+<div class="mt-4 d-flex flex-row flex-wrap gap-1 justify-content-left justify-content-sm-start" role="group" aria-label="Links">
+  <a href="https://doi.org/10.1016/j.rse.2026.115794" class="btn btn-custom text-capitalize" target="_blank"><i class="ai ai-doi me-1"></i>DOI</a>
+  <a href="/publications/2027-redana-etal.pdf" class="btn btn-custom text-capitalize" target="_blank"><i class="bi bi-file-earmark-pdf me-1"></i>PDF</a>
+</div>
+
+<style>
+  .btn-custom {
+    background-color: white;
+    border: 1px solid #1c6cbe; /* Borda azul */
+    color: #1c6cbe; /* Texto azul */
+    transition: background-color 0.3s, color 0.3s;
+  }
+  .btn-custom:hover {
+    background-color: #1c6cbe; /* Cor de fundo azul ao passar o mouse */
+    color: white; /* Texto branco */
+  }
+</style>
+
+<br> 
+
+![](featured.jpg)
+
+## Resumo
+
+Quantifying the environmental and disturbance drivers of tropical forest vertical structure is critical for monitoring ecosystem carbon dynamics and the effects of land use change on tropical forests. Using quality-filtered GEDI lidar footprints collected between 2019 and 2023 across the Xingu River Basin, we developed a framework to identify and characterize recurrent forest vertical architecture classes. The hierarchical unsupervised classification was learned from a landscape-stratified sample of 500,000 footprints and then assigned to the complete eligible population. Non-negative matrix factorization followed by within-family k-means clustering identified seven classes that differed in canopy height and vertical energy distribution. Classification robustness was evaluated through repeated initialization and subsampling, alternative sampling designs, class-separation diagnostics, and spatial holdout analyses. The classes were also independently characterized using optical and airborne lidar observations. We modelled class occurrence as a function of 20 years of land use and land cover history, landscape configuration metrics, climatic variability, and terrain attributes using generalized additive models with a lagged structure form space and time varying predictors. Full-model explained deviance was modest (3.1–18.1%), while spatially independent balanced accuracy ranged from 0.53 to 0.71, indicating reproducible but incomplete environmental signals. Three classes represented tall, high-biomass interior forests with subtle climatic and landscape differences, while four classes were associated to forests edges, a floodplain environments or anthropogenic activities. Edge-associated architectures exhibit reduced canopy height and vertical complexity, consistent with the influence of fragmentation. Because these cross-sectional models are observational, lagged effects are interpreted as conditional associations with past landscape conditions rather than causal disturbance responses or observed structural transitions. The framework provides an interpretable basis for relating GEDI-derived forest architecture to multiscale environmental history while explicitly representing classification stability and predictive uncertainty.
+
+## Citação
+
+```
+@article{redana_forest_2027,
+	title = {Forest structure types in the southern {Amazon} {Basin} are influenced by anthropogenic edges and physiography},
+	volume = {349},
+	issn = {00344257},
+	url = {https://linkinghub.elsevier.com/retrieve/pii/S003442572600564X},
+	doi = {10.1016/j.rse.2026.115794},
+	language = {en},
+	urldate = {2026-11-20},
+	journal = {Remote Sensing of Environment},
+	author = {Redana, Matteo and Moura, Mario R. and Starinchak, Bela and Vancine, Maurício H. and Brando, Paulo and Goetz, Scott and Jantz, Patrick},
+	month = jan,
+	year = {2027},
+	pages = {115794},
+}
+```

@@ -1,0 +1,214 @@
+---
+title: "Biomes"
+subtitle: Importar e manejar grandes volumes de dados no R
+author: Maurício Vancine
+date: 2024-08-24
+categories: ["R", "Programação", "Big Data"]
+image: featured.jpg
+toc: true
+draft: true
+code-link: true
+editor: source
+---
+
+## Contextualização
+
+A Ciência de Dados (*Data Science*) é uma área de conhecimento que vem ganhando notoriedade, principalmente na era digital e pelo grande volume de dados gerados, com o uso de diversos algoritmos matemáticos para análise de dados. Podemos dizer que Ciência de Dados é composta por três componentes principais: *Big Data*, *Machine Learning* e *Internet of Things*.
+
+Neste post, vou falar sobre *Big Data*, que geralmente se refere a volumes massivos de dados que não são facilmente manipulados pelas ferramentas e práticas de dados usuais, como uma planilha eletrônica, por exemplo.
+
+Na Ecologia, diversos estudos (confira o final do post) têm abordado esse tema, mas aqui gostaria de falar especificamente de como trabalhar com esses dados no R.
+
+Quando importamos um conjunto de dados de uma planilha eletrônica para o R, ele aloca esses dados na memória RAM (espaço temporário de armazenamento).
+
+Dessa forma, se eu tenho um computador com 16 Gb de RAM, em teoria eu poderia importar e manejar um conjunto de dados de 16 Gb. Entretanto, na prática, a quantidade de memória disponível para o R é menor do que a quantidade total de RAM, pois parte dela é usada pelo sistema operacional e outros processos. Uma parte da memória RAM está sempre sendo usada pelo sistema operacional, e além disso, cada nova atribuição de dados no R vai necessitar alocar o objeto em uma nova parte da RAM.
+
+Verifique a quantidade de memória RAM do seu computador no R:
+
+```{r}
+#| eval: false
+#| include: false
+#' ----
+#' title: 
+#' author: mauricio vancine
+#' date: 2026-05-25
+#' ----
+
+# prepare r ---------------------------------------------------------------
+
+# packages
+# pak::pak("valentinitnelav/plotbiomes")
+
+library(plotbiomes)
+library(tidyverse)
+library(RColorBrewer)
+library(raster)
+library(terra)
+library(sf)
+library(geodata)
+library(plotly)
+library(tmap)
+
+# plot --------------------------------------------------------------------
+
+plot_1 <- ggplot() +
+    geom_polygon(
+        data = Whittaker_biomes,
+        aes(x = temp_c, y = precp_cm, fill = biome), colour = "gray98", size = 1) +
+    theme_bw()
+plot_1
+
+plot_2 <- plot_1 +
+    scale_fill_manual(
+        name = "Whittaker biomes",
+        breaks = names(Ricklefs_colors),
+        labels = names(Ricklefs_colors),
+        values = Ricklefs_colors)
+plot_2
+
+whittaker_base_plot() + theme_bw()
+
+
+my_palette_1 <- rev(brewer.pal(n = 9, name = "BrBG"))
+whittaker_base_plot(color_palette = my_palette_1)
+
+my_palette_2 <- colorRampPalette(colors = c("#F5F5F5", "#01665E", "#8C510A"))(9)
+whittaker_base_plot(color_palette = my_palette_2)
+
+names(my_palette_2) <- names(Ricklefs_colors)
+
+ggplot() +
+    geom_polygon(
+        data = Whittaker_biomes,
+        aes(x = temp_c, y = precp_cm, fill = biome),
+        colour = "gray98", size = 1) +
+    scale_fill_manual(
+        name = "Whittaker biomes",
+        breaks = names(Ricklefs_colors),
+        labels = names(Ricklefs_colors),
+        values = my_palette_2)
+
+# map ---------------------------------------------------------------------
+
+# worldclim
+path <- system.file("extdata", "temp_pp.tif", package = "plotbiomes")
+path
+
+temp_pp <- terra::rast(path)
+names(temp_pp) <- c("temperature", "precipitation")
+temp_pp
+plot(temp_pp)
+
+wrld_simpl <- World[World$continent != "Antarctica",]
+wrld_simpl
+plot(wrld_simpl$geometry)
+
+set.seed(66)
+points <- sf::st_sample(x = wrld_simpl, size = 50, type = "random")
+points
+
+extractions <- terra::extract(temp_pp, terra::vect(points), df = TRUE)
+extractions
+
+extractions$temperature <- extractions$temperature / 10
+extractions$precipitation <- extractions$precipitation / 10
+
+plot(temp_pp[[1]] / 10)
+points(points, pch = 20)
+
+plot(temp_pp[[2]])
+points(points, pch = 20)
+
+whittaker_base_plot() +
+    geom_point(
+        data = extractions,
+        aes(x = temperature, y = precipitation),
+        size = 3, shape = 21, colour = "gray95", fill = "black", 
+        stroke = 1, alpha = 0.5) +
+    theme_bw()
+
+my_outliers <- get_outliers(tp = extractions[, 2:3])
+
+extractions$status <- ifelse(extractions$ID %in% my_outliers$row_idx, "out", "in")
+
+whittaker_base_plot() +
+    geom_point(
+        data = extractions,
+        aes(x = temperature, y = precipitation, colour = status),
+        shape = 16, size = 3) +
+    theme_bw()
+
+plot_3 <- whittaker_base_plot() +
+    geom_point(
+        data = extractions,
+        aes(x = temperature, y = precipitation),
+        shape = 21, stroke = 1, colour = "gray95", size = 3.5) +
+    geom_point(
+        data = extractions,
+        aes(x = temperature, y = precipitation, color = status),
+        shape = 16, size = 3, alpha = 0.5) +
+    scale_color_manual(
+        name = "Status",
+        breaks = c("in", "out"),
+        values = c("in" = "black", "out" = "red"),
+        labels = c("in" = "inside", "out" = "outlier"))
+
+plot_3 + theme_bw()
+
+extractions$status <- ifelse(extractions$ID %in% my_outliers$row_idx, "red", "black")
+
+whittaker_base_plot() +
+    geom_point(
+        data = extractions,
+        aes(x = temperature, y = precipitation),
+        size = 3, shape = 21, colour = "gray95", fill = extractions$status,
+        stroke = 1, alpha = 0.5) +
+    theme_bw()
+
+my_plot <- plot_3 +
+    scale_y_continuous(
+        name = "Precipitation (cm)",
+        limits = c(min = -5, max = ceiling(max(460, extractions$precipitation) / 10) * 10),
+        expand = c(0, 0)) +
+    scale_x_continuous(
+        name = expression("Temperature " (degree * C)),
+        limits = c(
+            min = floor(min(-20, extractions$temperature)/5) * 5,
+            max = 30.5),
+        expand = c(0, 0)) +
+    coord_fixed(ratio = 1/10) +
+    theme_bw() +
+    theme(
+        legend.justification = c(0, 1),
+        legend.position = c(0, 1),
+        legend.background = element_rect(fill = NA),
+        legend.box = "horizontal",
+        legend.spacing.x = unit(0.5, units = "cm"),
+        panel.grid = element_blank())
+my_plot
+
+# plot view ---------------------------------------------------------------
+
+plot_3 <- plot_2 +
+    geom_point(
+        data = extractions,
+        aes(x = temperature,
+            y = precipitation,
+            text = paste0("row index: ",1:nrow(extractions))),
+        size = 3, shape = 21, colour = "gray95",
+        fill = "black", stroke = 1, alpha = 0.5)
+plot_3
+ggplotly(plot_3)
+
+# end ---------------------------------------------------------------------
+```
+
+## Saiba mais
+
+Farley, S.S., Dawson, A., Goring, S.J. & Williams, J.W. (2018). Situating Ecology as a Big-Data Science: Current Advances, Challenges, and Solutions. BioScience, 68, 563–576.
+
+Hampton, S.E., Strasser, C.A., Tewksbury, J.J., Gram, W.K., Budden, A.E., Batcheller, A.L., et al. (2013). Big data and the future of ecology. Frontiers in Ecology and the Environment, 11, 156–162.
+
+Nimmagadda, S.L., Reiners, T. & Rudra, A. (2017). Development of a Total Environment Data Science Approach in a Big Data Scale. Procedia Computer Science, Knowledge-Based and Intelligent Information & Engineering Systems: Proceedings of the 21st International Conference, KES-20176-8 September 2017, Marseille, France, 112, 1891–1900.
+
+Fonte da imagem: [Sergei Starostin/Pexels](https://www.pexels.com/pt-br/foto/computador-salgadinhos-memoria-lembranca-6636474).
